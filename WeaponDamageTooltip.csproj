@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WeaponDamageTooltip</AssemblyName>
+    <RootNamespace>WeaponDamageTooltip</RootNamespace>
+    <Version>0.7.3</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Game install. Override with: dotnet build -p:RTInstallDir="D:\Games\Rogue Trader" -->
+    <RTInstallDir Condition="'$(RTInstallDir)' == ''">C:\spiele\Steam\steamapps\common\Warhammer 40,000 Rogue Trader</RTInstallDir>
+    <RTManaged>$(RTInstallDir)\WH40KRT_Data\Managed</RTManaged>
+    <!-- Where UMM loads mods from. -->
+    <RTModsDir Condition="'$(RTModsDir)' == ''">$(LOCALAPPDATA)Low\Owlcat Games\Warhammer 40000 Rogue Trader\UnityModManager</RTModsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference the game's assemblies (but never copy them into the mod). -->
+    <Reference Include="$(RTManaged)\*.dll" Exclude="$(RTManaged)\mscorlib.dll;$(RTManaged)\netstandard.dll;$(RTManaged)\System*.dll;$(RTManaged)\Microsoft*.dll;$(RTManaged)\Mono*.dll">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="$(RTModsDir)\UnityModManager.dll">
+      <Private>false</Private>
+    </Reference>
+    <None Include="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Copy the built mod into the game's UMM folder. Disable with: dotnet build -p:InstallMod=false -->
+  <Target Name="InstallMod" AfterTargets="Build" Condition="'$(InstallMod)' != 'false'">
+    <MakeDir Directories="$(RTModsDir)\$(AssemblyName)" />
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb;$(OutDir)Info.json" DestinationFolder="$(RTModsDir)\$(AssemblyName)" />
+  </Target>
+
+</Project>

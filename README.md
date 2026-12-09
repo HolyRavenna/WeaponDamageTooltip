@@ -1,0 +1,57 @@
+# Weapon Damage Tooltip
+
+A [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) mod for **Warhammer 40,000: Rogue Trader** that adds combined damage numbers to weapon tooltips and makes tooltips more compact.
+
+## Features
+
+**Damage numbers**
+- **Avg. damage per hit** below the weapon's damage row. Hover it for a breakdown of every modifier of the selected character: base damage, flat and percent bonuses, multipliers and penetration.
+- **Avg. damage per burst** for weapons with a rate of fire above 1. It is weighted by how many shots fly straight at the target, using the game's own scatter rule (Ballistic Skill, recoil, bonuses). Hover it for the hit chances of the first and later shots and the "every shot hits" maximum. Shown as an estimate ("est.") when the weapon is not equipped by the character.
+
+**Compact tooltips**
+- The whole tooltip window is scaled down (default 85%).
+- Smaller icons in ability rows (e.g. Single Shot, Burst Fire) and feature rows (e.g. prerequisites).
+- Ability name and AP cost on one line.
+- Rate of fire, Range and Max ammo combined into one row.
+- "(maximum 20)" shortened to "(max 20)" in the range row.
+
+## Settings
+
+Open the Unity Mod Manager window in game (Ctrl+F10) → *Weapon Damage Tooltip*:
+
+| Setting | Default |
+|---|---|
+| Tooltip size | 85% (60–100%) |
+| Ability/feature icons | 70% (40–100%) |
+| Ability name and cost on one line | on |
+| Rate of fire, range and ammo in one row | on |
+
+Changes apply the next time a tooltip opens.
+
+## Installation
+
+1. Install Unity Mod Manager (0.25.0 or newer) for Rogue Trader.
+2. Copy `WeaponDamageTooltip.dll` and `Info.json` to
+   `%LOCALAPPDATA%Low\Owlcat Games\Warhammer 40000 Rogue Trader\UnityModManager\WeaponDamageTooltip\`.
+
+## Building
+
+Requires the .NET SDK and an installed copy of the game with Unity Mod Manager.
+
+```powershell
+dotnet build -c Release
+```
+
+The build references the game's assemblies and copies the mod into the UMM mods folder. Paths can be overridden:
+
+```powershell
+dotnet build -c Release -p:RTInstallDir="D:\Games\Warhammer 40,000 Rogue Trader" -p:RTModsDir="D:\UMM\Mods"
+```
+
+Add `-p:InstallMod=false` to build without copying.
+
+## Notes
+
+- Target- and situation-dependent bonuses (e.g. against a specific enemy) are not part of the numbers.
+- The "max" abbreviation only applies to the English game text.
+- If anything fails, the mod logs the error and leaves the game's tooltip unchanged.

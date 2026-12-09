@@ -1,0 +1,12 @@
+{
+  "Id": "WeaponDamageTooltip",
+  "DisplayName": "Weapon Damage Tooltip",
+  "Author": "",
+  "Version": "0.7.3",
+  "ManagerVersion": "0.25.0",
+  "Requirements": [],
+  "AssemblyName": "WeaponDamageTooltip.dll",
+  "EntryMethod": "WeaponDamageTooltip.Main.Load",
+  "HomePage": "",
+  "Repository": ""
+}
