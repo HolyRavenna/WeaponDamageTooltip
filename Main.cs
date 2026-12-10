@@ -58,21 +58,12 @@ namespace WeaponDamageTooltip
           return;
 
         var bricks = __result.ToList();
-        // Hovering this row opens a breakdown of the selected character's damage modifiers.
-        var breakdown = DamageBreakdownTooltip.TryCreate(ItemRef(__instance));
-        var extra = new List<ITooltipBrick>
-        {
-          new TooltipBrickIconStatValue(
-            "Avg. damage per hit", Format(stats.AveragePerHit),
-            addValue: breakdown != null ? "hover: details" : null,
-            tooltip: breakdown),
-        };
-        if (stats.RateOfFire > 1)
-          extra.Add(BurstBrick(ItemRef(__instance), stats));
-
-        // Insert right after the game's damage/penetration row; fall back to the top.
-        var damageRow = bricks.FindIndex(b => b is TooltipBrickTwoColumnsStat);
-        bricks.InsertRange(damageRow >= 0 ? damageRow + 1 : 0, extra);
+        var item = ItemRef(__instance);
+        // Preferred: each ability row shows its own average damage (and hover breakdown).
+        bool inAbilityRows = Main.Settings?.DamageInAbilityRows != false
+          && AbilityRows.Apply(bricks, data, item, stats);
+        if (!inAbilityRows)
+          bricks = AddSummaryRows(bricks, item, stats);
         if (Main.Settings?.CombineStatRows != false)
           StatRowCombiner.Combine(bricks, data);
         __result = bricks;
@@ -82,6 +73,27 @@ namespace WeaponDamageTooltip
         // Never break the tooltip because of this mod.
         Main.Log?.Error($"Failed to add damage summary: {e}");
       }
+    }
+
+    // Separate "Avg. hit" / "Avg. burst" rows, for weapons without ability rows or with the option off.
+    private static List<ITooltipBrick> AddSummaryRows(List<ITooltipBrick> bricks, ItemEntity item, DamageStats stats)
+    {
+      // Hovering this row opens a breakdown of the selected character's damage modifiers.
+      var breakdown = DamageBreakdownTooltip.TryCreate(item);
+      var extra = new List<ITooltipBrick>
+      {
+        new TooltipBrickIconStatValue(
+          "Avg. hit", Format(stats.AveragePerHit),
+          addValue: breakdown != null ? "hover: details" : null,
+          tooltip: breakdown),
+      };
+      if (stats.RateOfFire > 1)
+        extra.Add(BurstBrick(item, stats));
+
+      // Insert right after the game's damage/penetration row; fall back to the top.
+      var damageRow = bricks.FindIndex(b => b is TooltipBrickTwoColumnsStat);
+      bricks.InsertRange(damageRow >= 0 ? damageRow + 1 : 0, extra);
+      return bricks;
     }
 
     // Burst damage weighted by how many shots fly straight at the target (recoil and BS included).
@@ -107,12 +119,12 @@ namespace WeaponDamageTooltip
           + $"First shot: {a.FirstShotChance}%, each later shot: {a.FollowUpShotChance}% (after recoil).\n"
           + $"If every shot hits: {Format(stats.AveragePerBurst)}."
           + (a.Exact ? "" : "\nEstimate: weapon not equipped, situational penalties not included.");
-        return new TooltipBrickIconStatValue("Avg. damage per burst", Format(expected),
+        return new TooltipBrickIconStatValue("Avg. burst", Format(expected),
           addValue: shortText + (a.Exact ? "" : " (est.)"), tooltip: new TooltipTemplateHint(hint));
       }
 
       return new TooltipBrickIconStatValue(
-        "Avg. damage per burst", Format(stats.AveragePerBurst), $"{stats.RateOfFire}/{stats.RateOfFire} hits");
+        "Avg. burst", Format(stats.AveragePerBurst), $"{stats.RateOfFire}/{stats.RateOfFire} hits");
     }
 
     private static string Format(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
@@ -231,6 +243,11 @@ namespace WeaponDamageTooltip
   /// <summary>
   /// Styles the combined stats row like the other rows: dark icons (the triple-text row shows them
   /// white by default) and no line wrapping. Pooled views used elsewhere get their defaults back.
+  ///
+  /// The game reuses these views for different rows and only sets a font style or colour when a row
+  /// asks for one, so a row without its own style (like ours) kept the style of the row shown there
+  /// before, e.g. bold and struck through. The prefix puts the prefab's font style and colour back
+  /// before every bind; rows that ask for a style still get it from the game afterwards.
   /// </summary>
   [HarmonyPatch(typeof(Kingmaker.Code.UI.MVVM.View.Tooltip.Bricks.TooltipBrickTripleTextView), "BindViewImplementation")]
   internal static class TooltipBrickTripleTextView_Bind_Patch
@@ -239,9 +256,48 @@ namespace WeaponDamageTooltip
     {
       public readonly Dictionary<UnityEngine.UI.Image, UnityEngine.Color> IconColors = new Dictionary<UnityEngine.UI.Image, UnityEngine.Color>();
       public readonly Dictionary<TMPro.TMP_Text, bool> Wrapping = new Dictionary<TMPro.TMP_Text, bool>();
+      public readonly Dictionary<TMPro.TMP_Text, TMPro.FontStyles> FontStyles = new Dictionary<TMPro.TMP_Text, TMPro.FontStyles>();
+      public readonly Dictionary<TMPro.TMP_Text, UnityEngine.Color> TextColors = new Dictionary<TMPro.TMP_Text, UnityEngine.Color>();
     }
 
     private static readonly Dictionary<UnityEngine.Component, Defaults> Saved = new Dictionary<UnityEngine.Component, Defaults>();
+
+    private static List<UnityEngine.UI.Image> Icons(Kingmaker.Code.UI.MVVM.View.Tooltip.Bricks.TooltipBrickTripleTextView view) =>
+      new[] { "m_LeftIcon", "m_MiddleIcon", "m_RightIcon" }
+        .Select(f => Traverse.Create(view).Field(f).GetValue<UnityEngine.UI.Image>())
+        .Where(i => i != null).ToList();
+
+    // The first bind of a view sees the prefab's settings, so that is when they are saved.
+    private static Defaults GetDefaults(Kingmaker.Code.UI.MVVM.View.Tooltip.Bricks.TooltipBrickTripleTextView view)
+    {
+      if (Saved.TryGetValue(view, out var defaults)) return defaults;
+      Saved[view] = defaults = new Defaults();
+      foreach (var icon in Icons(view)) defaults.IconColors[icon] = icon.color;
+      foreach (var label in view.GetComponentsInChildren<TMPro.TMP_Text>(true))
+      {
+#pragma warning disable CS0618
+        defaults.Wrapping[label] = label.enableWordWrapping;
+#pragma warning restore CS0618
+        defaults.FontStyles[label] = label.fontStyle;
+        defaults.TextColors[label] = label.color;
+      }
+      return defaults;
+    }
+
+    [HarmonyPrefix]
+    private static void Prefix(Kingmaker.Code.UI.MVVM.View.Tooltip.Bricks.TooltipBrickTripleTextView __instance)
+    {
+      try
+      {
+        var defaults = GetDefaults(__instance);
+        foreach (var pair in defaults.FontStyles) if (pair.Key != null) pair.Key.fontStyle = pair.Value;
+        foreach (var pair in defaults.TextColors) if (pair.Key != null) pair.Key.color = pair.Value;
+      }
+      catch (Exception e)
+      {
+        Main.Log?.Error($"Failed to reset the text style of a triple-text row: {e}");
+      }
+    }
 
     [HarmonyPostfix]
     private static void Postfix(Kingmaker.Code.UI.MVVM.View.Tooltip.Bricks.TooltipBrickTripleTextView __instance)
@@ -250,19 +306,9 @@ namespace WeaponDamageTooltip
       {
         var leftLabel = Traverse.Create(__instance).Field("m_LeftLabel").GetValue<TMPro.TMP_Text>();
         bool ours = leftLabel != null && leftLabel.text != null && leftLabel.text.StartsWith(CombinedStatsBrick.Marker);
-        var icons = new[] { "m_LeftIcon", "m_MiddleIcon", "m_RightIcon" }
-          .Select(f => Traverse.Create(__instance).Field(f).GetValue<UnityEngine.UI.Image>())
-          .Where(i => i != null).ToList();
+        var icons = Icons(__instance);
         var labels = __instance.GetComponentsInChildren<TMPro.TMP_Text>(true);
-
-        if (!Saved.TryGetValue(__instance, out var defaults))
-        {
-          Saved[__instance] = defaults = new Defaults();
-          foreach (var icon in icons) defaults.IconColors[icon] = icon.color;
-#pragma warning disable CS0618
-          foreach (var label in labels) defaults.Wrapping[label] = label.enableWordWrapping;
-#pragma warning restore CS0618
-        }
+        var defaults = GetDefaults(__instance);
 
         if (!ours)
         {

@@ -5,12 +5,14 @@ A [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) mod for **Warhamme
 ## Features
 
 **Damage numbers**
-- **Avg. damage per hit** below the weapon's damage row. Hover it for a breakdown of every modifier of the selected character: base damage, flat and percent bonuses, multipliers and penetration.
-- **Avg. damage per burst** for weapons with a rate of fire above 1. It is weighted by how many shots fly straight at the target, using the game's own scatter rule (Ballistic Skill, recoil, bonuses). Hover it for the hit chances of the first and later shots and the "every shot hits" maximum. Shown as an estimate ("est.") when the weapon is not equipped by the character.
+- Each weapon ability row (e.g. Single Shot, Burst Fire, Deadeye Shot) shows its icon, its pattern, its AP cost and its **average damage** for the selected character, with that ability's own bonuses. The ability name is in the icon's hover.
+- Bursts are weighted by how many shots fly straight at the target, using the game's own scatter rule (Ballistic Skill, recoil, bonuses), e.g. `6.2 avg dmg ~2.3/4 hits`. Area attacks (e.g. flamers) show the damage per target.
+- Hover the damage for a breakdown: hit chances of the first and later shots, the "every shot hits" maximum, and every damage modifier (base damage, flat and percent bonuses, multipliers, penetration).
+- With the option turned off, the damage is shown in separate **Avg. hit** and **Avg. burst** rows below the weapon's damage row instead.
 
 **Compact tooltips**
 - The whole tooltip window is scaled down (default 85%).
-- Smaller icons in ability rows (e.g. Single Shot, Burst Fire) and feature rows (e.g. prerequisites).
+- Smaller icons in ability rows (e.g. Single Shot, Burst Fire), feature rows (e.g. prerequisites) and damage-over-time rows (e.g. Burning).
 - Ability name and AP cost on one line.
 - Rate of fire, Range and Max ammo combined into one row.
 - "(maximum 20)" shortened to "(max 20)" in the range row.
@@ -25,6 +27,7 @@ Open the Unity Mod Manager window in game (Ctrl+F10) → *Weapon Damage Tooltip*
 | Ability/feature icons | 70% (40–100%) |
 | Ability name and cost on one line | on |
 | Rate of fire, range and ammo in one row | on |
+| Average damage in the ability rows | on |
 
 Changes apply the next time a tooltip opens.
 

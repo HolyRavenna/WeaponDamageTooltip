@@ -20,6 +20,9 @@ namespace WeaponDamageTooltip
     /// <summary>Rate of fire, Range and Max ammo in one row (icons + values).</summary>
     public bool CombineStatRows = true;
 
+    /// <summary>Average damage per ability in the ability rows instead of separate "Avg." rows.</summary>
+    public bool DamageInAbilityRows = true;
+
     public override void Save(UnityModManager.ModEntry modEntry) => Save(this, modEntry);
 
     internal void Draw(UnityModManager.ModEntry modEntry)
@@ -34,6 +37,7 @@ namespace WeaponDamageTooltip
       GUILayout.EndHorizontal();
       OneLineAbilities = GUILayout.Toggle(OneLineAbilities, " Ability name and cost on one line");
       CombineStatRows = GUILayout.Toggle(CombineStatRows, " Rate of fire, range and ammo in one row");
+      DamageInAbilityRows = GUILayout.Toggle(DamageInAbilityRows, " Average damage in the ability rows (icon, AP, damage)");
       GUILayout.Label("Applies the next time a tooltip opens.");
     }
   }

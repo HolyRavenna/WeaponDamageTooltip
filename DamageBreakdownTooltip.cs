@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Kingmaker.Code.UI.MVVM.VM.Tooltip.Bricks;
+using Kingmaker.ElementsSystem.ContextData;
 using Kingmaker.EntitySystem.Entities;
 using Kingmaker.Items;
 using Kingmaker.RuleSystem.Rules.Modifiers;
 using Kingmaker.UI.Common;
+using Kingmaker.UnitLogic.Abilities;
 using Kingmaker.UnitLogic.Mechanics.Damage;
+using Kingmaker.Utility.StatefulRandom;
 using Owlcat.Runtime.UI.Tooltips;
 
 namespace WeaponDamageTooltip
@@ -21,14 +24,27 @@ namespace WeaponDamageTooltip
   {
     private readonly ItemEntityWeapon m_Weapon;
     private readonly BaseUnitEntity m_Unit;
+    // Set for an ability row: damage with that ability (its own bonuses), plus a short summary on top.
+    private readonly AbilityData m_Ability;
+    private readonly string m_AbilityName;
+    private readonly List<(string name, string value)> m_Summary;
     private readonly List<ITooltipBrick> m_Body = new List<ITooltipBrick>();
     private string m_Title = "Damage breakdown";
 
-    private DamageBreakdownTooltip(ItemEntityWeapon weapon, BaseUnitEntity unit)
+    private DamageBreakdownTooltip(ItemEntityWeapon weapon, BaseUnitEntity unit, AbilityData ability = null,
+      string abilityName = null, List<(string name, string value)> summary = null)
     {
       m_Weapon = weapon;
       m_Unit = unit;
+      m_Ability = ability;
+      m_AbilityName = abilityName;
+      m_Summary = summary;
     }
+
+    /// <summary>Breakdown for one weapon ability (ability may be null: then the weapon's plain damage).</summary>
+    public static DamageBreakdownTooltip Create(ItemEntityWeapon weapon, BaseUnitEntity unit, AbilityData ability,
+      string abilityName, List<(string name, string value)> summary) =>
+      new DamageBreakdownTooltip(weapon, unit, ability, abilityName, summary);
 
     /// <summary>Returns null when there is no weapon entity or no character to calculate for.</summary>
     public static DamageBreakdownTooltip TryCreate(ItemEntity item)
@@ -44,13 +60,23 @@ namespace WeaponDamageTooltip
       m_Body.Clear();
       try
       {
-        var damage = m_Weapon.GetWeaponStats(m_Unit)?.ResultDamage;
+        DamageData damage;
+        using (ContextData<DisableStatefulRandomContext>.Request())
+          damage = (m_Ability != null ? m_Ability.GetWeaponStats() : m_Weapon.GetWeaponStats(m_Unit))?.ResultDamage;
+        m_Title = string.IsNullOrEmpty(m_AbilityName)
+          ? $"Damage breakdown: {m_Unit.CharacterName}"
+          : $"{m_AbilityName}: {m_Unit.CharacterName}";
+        if (m_Summary != null && m_Summary.Count > 0)
+        {
+          foreach (var (name, value) in m_Summary)
+            Row(name, value);
+          m_Body.Add(new TooltipBrickSeparator(TooltipBrickElementType.Small));
+        }
         if (damage == null)
         {
           m_Body.Add(new TooltipBrickText("No damage data for this weapon."));
           return;
         }
-        m_Title = $"Damage breakdown: {m_Unit.CharacterName}";
         Build(damage);
       }
       catch (Exception e)

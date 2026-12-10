@@ -72,6 +72,19 @@ namespace WeaponDamageTooltip
       return new Result(Expected(firstChance, followUpChance, shots), firstChance, followUpChance, exact: false);
     }
 
+    /// <summary>
+    /// The game's own rule for exactly this ability, also for a weapon the character doesn't carry
+    /// (the game does the same for its tooltip hit chances). Null for non-scatter attacks.
+    /// </summary>
+    public static Result? FromAbility(BaseUnitEntity unit, AbilityData ability, int shots)
+    {
+      if (unit == null || ability == null || shots <= 1 || !ability.IsScatter)
+        return null;
+      int first = MainLineChance(unit, ability, 0);
+      int followUp = MainLineChance(unit, ability, 1);
+      return new Result(Expected(first, followUp, shots), first, followUp, exact: true);
+    }
+
     private static int MainLineChance(BaseUnitEntity unit, AbilityData ability, int shotIndex) =>
       Rulebook.Trigger(new RuleCalculateScatterShotHitDirectionProbability(unit, ability, shotIndex)).ResultMainLine;
 
