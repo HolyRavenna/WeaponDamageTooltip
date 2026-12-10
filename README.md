@@ -50,6 +50,14 @@ dotnet build -c Release -p:RTInstallDir="D:\Games\Warhammer 40,000 Rogue Trader"
 
 Add `-p:InstallMod=false` to build without copying.
 
+### Release zip
+
+A Release build also writes `release\WeaponDamageTooltip-<version>.zip`: a `WeaponDamageTooltip` folder with the dll and `Info.json`, ready for Unity Mod Manager and for uploading to a GitHub release.
+
+The zip name uses the version from `Info.json`. The build fails if it differs from `<Version>` in the project file, so bump both together. Tag the GitHub release with the same version (e.g. `v1.2.3`); ModFinder compares the tag with the installed `Info.json` and would otherwise always show an update.
+
+Add `-p:PackRelease=false` to skip the zip.
+
 ## Notes
 
 - Target- and situation-dependent bonuses (e.g. against a specific enemy) are not part of the numbers.

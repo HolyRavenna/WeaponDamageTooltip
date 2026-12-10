@@ -32,4 +32,26 @@
     <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb;$(OutDir)Info.json" DestinationFolder="$(RTModsDir)\$(AssemblyName)" />
   </Target>
 
+  <!--
+    Release builds also produce release\<Name>-<Version>.zip for a GitHub release (and ModFinder):
+    a <Name> folder with the dll and Info.json, ready to drop into Unity Mod Manager.
+    The version comes from Info.json and must match <Version> above, because ModFinder compares
+    the release tag with the installed Info.json. Disable with: dotnet build -c Release -p:PackRelease=false
+  -->
+  <Target Name="PackRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(PackRelease)' != 'false'">
+    <PropertyGroup>
+      <InfoJsonText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Info.json'))</InfoJsonText>
+      <InfoVersion>$([System.Text.RegularExpressions.Regex]::Match($(InfoJsonText), '"Version"\s*:\s*"([^"]+)"').Groups[1].Value)</InfoVersion>
+      <PackStaging>$(BaseIntermediateOutputPath)pack\</PackStaging>
+      <ReleaseZip>$(MSBuildProjectDirectory)\release\$(AssemblyName)-$(InfoVersion).zip</ReleaseZip>
+    </PropertyGroup>
+    <Error Condition="'$(InfoVersion)' == ''" Text="Could not read the version from Info.json." />
+    <Error Condition="'$(InfoVersion)' != '$(Version)'" Text="Info.json version ($(InfoVersion)) differs from the project version ($(Version)). Update both before packing a release." />
+    <RemoveDir Directories="$(PackStaging)" />
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)Info.json" DestinationFolder="$(PackStaging)$(AssemblyName)" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)\release" />
+    <ZipDirectory SourceDirectory="$(PackStaging)" DestinationFile="$(ReleaseZip)" Overwrite="true" />
+    <Message Importance="high" Text="Release zip: $(ReleaseZip)" />
+  </Target>
+
 </Project>
