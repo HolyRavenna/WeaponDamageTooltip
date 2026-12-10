@@ -7,6 +7,6 @@
   "Requirements": [],
   "AssemblyName": "WeaponDamageTooltip.dll",
   "EntryMethod": "WeaponDamageTooltip.Main.Load",
-  "HomePage": "",
+  "HomePage": "https://github.com/HolyRavenna/WeaponDamageTooltip",
   "Repository": ""
 }
