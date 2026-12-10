@@ -5,7 +5,7 @@ A [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) mod for **Warhamme
 ## Features
 
 **Damage numbers**
-- Each weapon ability row (e.g. Single Shot, Burst Fire, Deadeye Shot) shows its icon, its pattern, its AP cost and its **average damage** for the selected character, with that ability's own bonuses. The ability name is in the icon's hover.
+- Each weapon ability row (e.g. Single Shot, Burst Fire, Deadeye Shot) shows its icon, its pattern (a single cell for single-target attacks), the ability name in small print, its AP cost and its **average damage** for the selected character, with that ability's own bonuses.
 - Bursts are weighted by how many shots fly straight at the target, using the game's own scatter rule (Ballistic Skill, recoil, bonuses), e.g. `6.2 avg dmg ~2.3/4 hits`. Area attacks (e.g. flamers) show the damage per target.
 - Hover the damage for a breakdown: hit chances of the first and later shots, the "every shot hits" maximum, and every damage modifier (base damage, flat and percent bonuses, multipliers, penetration).
 - With the option turned off, the damage is shown in separate **Avg. hit** and **Avg. burst** rows below the weapon's damage row instead.

@@ -23,9 +23,9 @@ using UnityEngine.UI;
 namespace WeaponDamageTooltip
 {
   /// <summary>
-  /// Weapon ability rows ("Single Shot / Cost --- 1 AP") become: icon, pattern (or the same empty
-  /// space), AP cost and the average damage of that ability. The ability name stays in the icon's
-  /// hover; hovering the text shows the damage breakdown (and the burst hit chances).
+  /// Weapon ability rows ("Single Shot / Cost --- 1 AP") become: icon, pattern (single-target attacks
+  /// get a one-cell pattern), then the ability name in small print above the AP cost and the average
+  /// damage of that ability, centred on the icon. Hovering the text shows the damage breakdown.
   /// </summary>
   internal static class AbilityRows
   {
@@ -77,8 +77,9 @@ namespace WeaponDamageTooltip
         }
 
         string ap = !string.IsNullOrEmpty(secondary?.Value) ? secondary.Value : ability.CostAP;
-        // <pos> puts the damage into the same column in every row.
-        title.Text = $"<b>{ap}</b>" + (damage != null ? $"<pos=3.2em>{damage.RowText}" : "");
+        // Small name on top; <pos> puts the damage into the same column in every row.
+        title.Text = $"<size=75%><color=#5a5a5a>{ability.Name}</color></size>\n<b>{ap}</b>"
+          + (damage != null ? $"<pos=3.2em>{damage.RowText}" : "");
         if (secondary != null)
         {
           secondary.Text = null;
@@ -105,6 +106,23 @@ namespace WeaponDamageTooltip
       AccessTools.FieldRefAccess<TooltipBrickIconPatternView, TextMeshProUGUI>("m_TitleText");
     private static readonly AccessTools.FieldRef<TooltipBrickIconPatternView, AbilityPatternView> PatternView =
       AccessTools.FieldRefAccess<TooltipBrickIconPatternView, AbilityPatternView>("m_AbilityPatternView");
+    private static readonly AccessTools.FieldRef<TooltipBrickIconPatternView, Image> SkillIcon =
+      AccessTools.FieldRefAccess<TooltipBrickIconPatternView, Image>("m_SkillIcon");
+
+    // Original child alignment of the row and text block layout groups (pooled views are shared).
+    private static readonly Dictionary<HorizontalOrVerticalLayoutGroup, TextAnchor> Alignments =
+      new Dictionary<HorizontalOrVerticalLayoutGroup, TextAnchor>();
+
+    private static void CenterVertically(HorizontalOrVerticalLayoutGroup group, bool center)
+    {
+      if (group == null) return;
+      if (!Alignments.TryGetValue(group, out var original))
+        Alignments[group] = original = group.childAlignment;
+      // Keep the horizontal part (left/center/right), switch the vertical part to middle.
+      var wanted = center ? (TextAnchor)(3 + (int)original % 3) : original;
+      if (group.childAlignment != wanted)
+        group.childAlignment = wanted;
+    }
 
     // Pooled views are re-bound for other rows: remember the title's own margin and hover setting.
     private static readonly Dictionary<TMP_Text, (Vector4 margin, bool raycast)> TitleDefaults =
@@ -124,11 +142,34 @@ namespace WeaponDamageTooltip
       title.margin = defaults.margin;
       title.raycastTarget = defaults.raycast;
 
-      var values = VmOf(view)?.TitleValues;
-      if (values == null || !Rows.TryGetValue(values, out var info)) return;
+      var vm = VmOf(view);
+      var values = vm?.TitleValues;
+      RowInfo info = null;
+      bool ours = values != null && Rows.TryGetValue(values, out info);
 
-      // Without a pattern the text would move left into the pattern's place: keep that space empty.
+      // Centre the text on the icon: the row places its blocks at the top by default.
+      var skill = SkillIcon(view);
+      var rowContainer = skill != null ? IconShrinker.FindBlock(skill.transform, view.transform)?.parent : null;
+      if (rowContainer != null)
+      {
+        CenterVertically(rowContainer.GetComponent<HorizontalOrVerticalLayoutGroup>(), ours);
+        var textBlock = title.transform;
+        while (textBlock != null && textBlock.parent != rowContainer) textBlock = textBlock.parent;
+        if (textBlock != null)
+          CenterVertically(textBlock.GetComponent<HorizontalOrVerticalLayoutGroup>(), ours);
+      }
+      if (!ours) return;
+
+      // Single-target attacks have a one-cell pattern, which the game hides: draw it anyway, so the
+      // row shows "one target" where other abilities show their area or scatter pattern.
       var pattern = PatternView(view);
+      if (pattern != null && !pattern.gameObject.activeSelf && vm.PatternData?.PatternCells.Count == 1)
+      {
+        Traverse.Create(pattern).Method("DrawCells").GetValue();
+        pattern.gameObject.SetActive(true);
+      }
+
+      // Still no pattern: the text would move left into the pattern's place, so keep that space empty.
       var block = pattern != null ? IconShrinker.FindBlock(pattern.transform, view.transform) : null;
       if (block != null && block != view.transform && (!pattern.gameObject.activeSelf || !block.gameObject.activeSelf))
       {
