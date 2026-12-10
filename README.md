@@ -58,6 +58,27 @@ The zip name uses the version from `Info.json`. The build fails if it differs fr
 
 Add `-p:PackRelease=false` to skip the zip.
 
+### Publishing a release
+
+`release.ps1` builds the release zip, tags `v<version>` on `main` and creates the GitHub release with the zip attached. Requirements: the [GitHub CLI](https://cli.github.com/), logged in once with `gh auth login`.
+
+1. Bump the version in `Info.json` and in `<Version>` in the project file, commit and push to `main`.
+2. Check first without publishing anything:
+
+   ```powershell
+   .elease.ps1 -DryRun
+   ```
+
+3. Publish, with release notes (ModFinder shows them as the changelog):
+
+   ```powershell
+   .elease.ps1 -Notes "What changed in this version"
+   ```
+
+   Without `-Notes` (or `-NotesFile`), the notes list the commit subjects since the previous release.
+
+The script refuses to run with uncommitted changes, from a branch other than `main`, when `main` is not pushed, or when the version was already released.
+
 ## Notes
 
 - Target- and situation-dependent bonuses (e.g. against a specific enemy) are not part of the numbers.
