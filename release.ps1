@@ -81,7 +81,7 @@ if ($branch -ne 'main') { throw "Releases are made from main, but the current br
 $dirty = git status --porcelain; Assert-ExitCode 'git status'
 if ($dirty) { throw "There are uncommitted changes. Commit or stash them first:`n$($dirty -join "`n")" }
 
-git fetch origin --tags --quiet; Assert-ExitCode 'git fetch'
+Invoke-Quiet { git fetch origin --tags --quiet }; Assert-ExitCode 'git fetch'
 $head = (git rev-parse HEAD).Trim()
 $remoteMain = (git rev-parse origin/main).Trim(); Assert-ExitCode 'git rev-parse origin/main'
 if ($head -ne $remoteMain) { throw 'Local main and origin/main differ. Push (or pull) first so the release matches GitHub.' }
@@ -112,7 +112,8 @@ if (-not (Test-Path -LiteralPath $zip)) { throw "Build succeeded but $zip was no
 
 # --- Release notes -----------------------------------------------------------
 if ($NotesFile) {
-  $notesText = Get-Content -LiteralPath $NotesFile -Raw
+  # Windows PowerShell 5.1 would read a UTF-8 file without BOM as ANSI and garble e.g. umlauts.
+  $notesText = Get-Content -LiteralPath $NotesFile -Raw -Encoding UTF8
 } elseif ($Notes) {
   $notesText = $Notes
 } else {
@@ -143,12 +144,13 @@ if ($DryRun) {
 if (-not $reuseTag) {
   git tag -a $tag -m "$name $version"; Assert-ExitCode 'git tag'
 }
-git push origin $tag; Assert-ExitCode 'git push of the tag'
+# git reports progress on stderr even on success; see Invoke-Quiet.
+Invoke-Quiet { git push --quiet origin $tag }; Assert-ExitCode 'git push of the tag'
 
 $notesPath = [System.IO.Path]::GetTempFileName()
 try {
   [System.IO.File]::WriteAllText($notesPath, $notesText, (New-Object System.Text.UTF8Encoding($false)))
-  & $gh release create $tag $zip --verify-tag --title "$name $version" --notes-file $notesPath
+  Invoke-Quiet { & $gh release create $tag $zip --verify-tag --title "$name $version" --notes-file $notesPath }
   Assert-ExitCode 'gh release create'
 } finally {
   Remove-Item -LiteralPath $notesPath -ErrorAction SilentlyContinue
