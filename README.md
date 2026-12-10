@@ -55,3 +55,7 @@ Add `-p:InstallMod=false` to build without copying.
 - Target- and situation-dependent bonuses (e.g. against a specific enemy) are not part of the numbers.
 - The "max" abbreviation only applies to the English game text.
 - If anything fails, the mod logs the error and leaves the game's tooltip unchanged.
+
+## License
+
+[MIT](LICENSE). This covers the mod's own code only; Warhammer 40,000: Rogue Trader and its assemblies belong to their respective owners and are not included.
